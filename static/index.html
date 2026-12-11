@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>今天吃什么</title>
+  <style>
+    :root {
+      --bg-top: #fffdf9;
+      --bg-mid: #fbf2e3;
+      --bg-bottom: #f4e6d0;
+      --card: #ffffff;
+      --card-soft: #fff9f1;
+      --border: #ead7c0;
+      --orange: #ff7728;
+      --orange-amber: #ffb53b;
+      --orange-deep: #df540c;
+      --orange-soft: #fff0e0;
+      --mint: #1fb268;
+      --mint-bg: #eafaf1;
+      --text: #342317;
+      --text-sub: #88705d;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 12% 6%, rgba(255, 192, 116, 0.34) 0%, transparent 45%),
+        radial-gradient(circle at 88% 92%, rgba(255, 132, 68, 0.22) 0%, transparent 48%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 54%, var(--bg-bottom) 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 100dvh Full-Screen Mobile Layout: Top + Grand Stage + Fixed Bottom */
+    .app {
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* 1. Top Zone: Brand, GPS Status, Filters */
+    .top-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      flex-shrink: 0;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--orange-deep);
+      background: linear-gradient(135deg, #ffe9cf, #ffd5a6);
+      border: 1px solid rgba(255, 119, 40, 0.26);
+      white-space: nowrap;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .radius-switch {
+      display: inline-flex;
+      background: #f1e3d1;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+    }
+    .radius-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .radius-btn.active {
+      background: linear-gradient(135deg, var(--orange-amber), var(--orange));
+      color: #fff;
+      box-shadow: 0 2px 7px rgba(255, 119, 40, 0.28);
+    }
+    .relocate-btn {
+      border: 1px solid #eac7a0;
+      background: var(--card);
+      color: #b55416;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 5px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(168, 108, 48, 0.08);
+    }
+    .relocate-btn:active { transform: scale(0.96); }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: var(--mint-bg);
+      border: 1px solid #b9e8cd;
+      font-size: 12px;
+      font-weight: 700;
+      color: #197844;
+    }
+    .status-bar.warn {
+      background: #fff6e5;
+      border-color: #f5d396;
+      color: #9b5a12;
+    }
+    .status-bar.err {
+      background: #fff0ed;
+      border-color: #f8c4b8;
+      color: #c23b22;
+    }
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 0 3px rgba(31, 178, 104, 0.18);
+      flex-shrink: 0;
+    }
+    .status-bar.warn .status-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    }
+    .status-bar.err .status-dot {
+      background: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+    }
+    #status-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .demo-loc-btn {
+      display: none;
+      border: 1px solid #f2bd80;
+      background: #fff;
+      color: #c75912;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .demo-loc-btn.show { display: inline-block; }
+
+    .filter-strip {
+      display: grid;
+      grid-template-columns: auto 1fr 1fr 1fr;
+      gap: 7px;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      box-shadow: 0 4px 12px rgba(166, 112, 56, 0.06);
+    }
+    .filter-strip select {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--card-soft);
+      color: var(--text);
+      border: 1px solid #ead6be;
+      min-width: 0;
+      border-radius: 10px;
+      padding: 6px 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      outline: none;
+    }
+    .filter-strip select:focus { border-color: var(--orange); }
+    .pool-badge {
+      font-size: 11.5px;
+      color: #b4581a;
+      background: var(--orange-soft);
+      border-radius: 8px;
+      font-weight: 800;
+      white-space: nowrap;
+      padding: 5px 9px;
+    }
+
+    /* 2. Grand Middle Stage Zone (flex: 1 fills all vertical space cleanly) */
+    .stage-zone {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .stage-cabinet {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #fffefb 0%, #fff4e3 100%);
+      border: 2px solid #f1c48e;
+      border-radius: 26px;
+      padding: 12px 0 11px;
+      box-shadow:
+        0 6px 0 #e4b680,
+        0 18px 36px rgba(176, 102, 32, 0.13),
+        inset 0 2px 0 #ffffff;
+      overflow: hidden;
+    }
+    .stage-cabinet.locked-egg {
+      border-color: #f59e0b;
+      box-shadow:
+        0 6px 0 #df9226,
+        0 18px 38px rgba(245, 158, 11, 0.26),
+        inset 0 2px 0 #ffffff;
+    }
+    .stage-cabinet.locked-shop {
+      border-color: var(--orange);
+      box-shadow:
+        0 6px 0 #e08d4d,
+        0 18px 38px rgba(255, 119, 40, 0.24),
+        inset 0 2px 0 #ffffff;
+    }
+
+    .stage-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 15px;
+      flex-shrink: 0;
+    }
+    .stage-lights {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .bulb {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f6cfa0;
+      transition: transform 0.15s ease;
+    }
+    .bulb:nth-child(3n+1) { background: #ffbe6b; }
+    .bulb:nth-child(3n+2) { background: #ff9462; }
+    .bulb:nth-child(3n) { background: #ffd978; }
+    .stage-cabinet.running .bulb:nth-child(odd) {
+      animation: blink 0.24s infinite alternate;
+    }
+    .stage-cabinet.running .bulb:nth-child(even) {
+      animation: blink 0.24s 0.12s infinite alternate;
+    }
+    @keyframes blink {
+      from { opacity: 0.4; transform: scale(0.86); }
+      to { opacity: 1; background: var(--orange); box-shadow: 0 0 8px rgba(255, 119, 40, 0.65); transform: scale(1.25); }
+    }
+    .stage-phase {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #b45a1c;
+      background: #fff0de;
+      border: 1px solid #f5CFA6;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    /* Horizontal C-Position Card Slot Viewport */
+    .carousel-viewport {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      margin: 8px 0;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* Top & Bottom Center C-Position Pointer Triangles */
+    .center-pointer-top,
+    .center-pointer-bottom {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+    .center-pointer-top {
+      top: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 10px solid var(--orange);
+      filter: drop-shadow(0 2px 3px rgba(223, 84, 12, 0.3));
+    }
+    .center-pointer-bottom {
+      bottom: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-bottom: 10px solid var(--orange);
+      filter: drop-shadow(0 -2px 3px rgba(223, 84, 12, 0.25));
+    }
+
+    /* Soft side dim curtains so peeking left/right cards recede cleanly */
+    .side-curtain {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 13%;
+      z-index: 8;
+      pointer-events: none;
+    }
+    .side-curtain.left {
+      left: 0;
+      background: linear-gradient(90deg, rgba(254, 246, 233, 0.84) 0%, rgba(254, 246, 233, 0) 100%);
+    }
+    .side-curtain.right {
+      right: 0;
+      background: linear-gradient(270deg, rgba(254, 246, 233, 0.84) 0%, rgba(254, 246, 233, 0) 100%);
+    }
+
+    .carousel-track {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 100%;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+    }
+
+    /* Individual Stage Card: ~72% Viewport Width, Unified Single-Record Binding */
+    .stage-card {
+      height: calc(100% - 14px);
+      max-height: 346px;
+      min-height: 190px;
+      border-radius: 22px;
+      background: #ffffff;
+      border: 2px solid #edd8be;
+      padding: clamp(10px, 1.8dvh, 16px) 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(154, 96, 38, 0.08);
+      /* Neighbor side cards default: semi-transparent, darkened, softly blurred & scaled down */
+      opacity: 0.44;
+      transform: scale(0.9);
+      filter: blur(1.4px) brightness(0.93);
+      transition: opacity 0.14s ease, transform 0.16s ease, filter 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .stage-card.is-focus {
+      opacity: 1;
+      transform: scale(1);
+      filter: none;
+      border-color: #ff944d;
+      box-shadow:
+        0 12px 28px rgba(224, 102, 28, 0.16),
+        0 0 0 3px rgba(255, 136, 51, 0.16);
+      z-index: 4;
+    }
+    .stage-card.is-winner {
+      opacity: 1;
+      transform: scale(1);
+      filter: none;
+      border-color: var(--orange);
+      box-shadow:
+        0 14px 32px rgba(235, 98, 22, 0.24),
+        0 0 0 4px rgba(255, 119, 40, 0.22);
+      z-index: 5;
+    }
+    .stage-card.card-egg {
+      background: linear-gradient(180deg, #fffdf6 0%, #fff3db 100%);
+      border-color: #f4c36c;
+    }
+    .stage-card.card-egg.is-focus,
+    .stage-card.card-egg.is-winner {
+      border-color: #f59e0b;
+      box-shadow:
+        0 14px 32px rgba(245, 158, 11, 0.25),
+        0 0 0 4px rgba(245, 158, 11, 0.22);
+    }
+
+    .card-top-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .card-pill-cat {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--orange-soft);
+      color: var(--orange-deep);
+      max-width: 58%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stage-card.card-egg .card-pill-cat {
+      background: linear-gradient(90deg, #ffe7b3, #ffd37a);
+      color: #9a4e06;
+    }
+    .card-pill-dist {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #f6efe6;
+      color: #7c624d;
+      white-space: nowrap;
+    }
+    .stage-card.card-egg .card-pill-dist {
+      background: #fff0cc;
+      color: #b56208;
+    }
+
+    /* Hand-Crafted Warm Gradient Rounded SVG Cuisine Badge */
+    .illus-badge {
+      width: clamp(72px, 13.5dvh, 114px);
+      height: clamp(72px, 13.5dvh, 114px);
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 10px 22px rgba(186, 102, 34, 0.16),
+        inset 0 2px 0 rgba(255, 255, 255, 0.75);
+      flex-shrink: 0;
+      margin: 2px 0;
+    }
+    .illus-badge svg {
+      width: 68%;
+      height: 68%;
+      display: block;
+      overflow: visible;
+    }
+
+    .card-main-info {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(4px, 0.9dvh, 7px);
+      flex-shrink: 0;
+    }
+    /* Single-line large store title: NEVER wraps */
+    .card-shop-name {
+      margin: 0;
+      width: 100%;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.2px;
+    }
+    .card-shop-name.len-md { font-size: 17px; }
+    .card-shop-name.len-lg { font-size: 14.5px; }
+
+    .card-sub-tags {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .sub-tag {
+      padding: 2px 8px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #f9f2e8;
+      color: #795e48;
+      white-space: nowrap;
+    }
+    .sub-tag.mint {
+      background: var(--mint-bg);
+      color: #197844;
+    }
+    .card-addr-line {
+      width: 100%;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Empty / Loading Overlay inside Stage */
+    .stage-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      background: rgba(255, 250, 242, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      text-align: center;
+      gap: 10px;
+    }
+    .stage-overlay.hidden { display: none; }
+    .overlay-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #ffe5c4, #ffc98b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 18px rgba(223, 118, 36, 0.16);
+    }
+    .overlay-icon svg { width: 42px; height: 42px; }
+    .overlay-msg {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #6b523f;
+      font-weight: 700;
+      max-width: 280px;
+    }
+
+    .stage-footbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 15px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    /* 3. Fixed Bottom Zone: Big Trigger Button + Today's Record Bar */
+    .bottom-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .cta-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .spin-btn {
+      flex: 1;
+      border: none;
+      border-radius: 17px;
+      padding: 14px 16px;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(175, 60, 6, 0.35);
+      background: linear-gradient(180deg, #ffc14d 0%, #ff862e 52%, #f26416 100%);
+      box-shadow: 0 4px 0 #cb4e0a, 0 10px 22px rgba(242, 100, 22, 0.3);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.2s;
+    }
+    .spin-btn:active:not(:disabled),
+    .spin-btn.pulled {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #cb4e0a, 0 5px 12px rgba(242, 100, 22, 0.22);
+    }
+    .spin-btn:disabled {
+      opacity: 0.68;
+      cursor: not-allowed;
+    }
+    .review-btn {
+      display: none;
+      border: 1.5px solid #f0be86;
+      background: #fff9f1;
+      color: #c75610;
+      border-radius: 17px;
+      padding: 14px 13px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 0 #e6ccb0;
+    }
+    .review-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #e6ccb0; }
+    .review-btn.show { display: inline-block; }
+
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #6e5745;
+    }
+    .stats-counts {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .stats-counts b {
+      color: var(--orange-deep);
+      font-weight: 900;
+    }
+    .stats-last {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-sub);
+    }
+
+    /* Centered Result & Easter Egg Modal */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(56, 36, 20, 0.48);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-mask.show {
+      display: flex;
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 372px;
+      background: linear-gradient(180deg, #fffefb 0%, #fff6ea 100%);
+      border: 2px solid #f2c491;
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 24px 52px rgba(78, 44, 14, 0.28), 0 5px 0 #e4b683;
+      animation: modalPop 0.28s cubic-bezier(0.2, 1.18, 0.32, 1);
+    }
+    .modal-card.is-egg-modal {
+      background: linear-gradient(180deg, #fffef8 0%, #fff1d2 100%);
+      border-color: #f5b642;
+      box-shadow: 0 24px 52px rgba(146, 86, 12, 0.28), 0 5px 0 #e0a034;
+    }
+    @keyframes modalPop {
+      from { transform: scale(0.86) translateY(14px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .modal-hero {
+      position: relative;
+      width: 100%;
+      padding: 20px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      background: radial-gradient(circle at 50% 35%, rgba(255, 202, 136, 0.32) 0%, transparent 72%);
+    }
+    .modal-illus {
+      width: 92px;
+      height: 92px;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 24px rgba(186, 102, 34, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+    }
+    .modal-illus svg {
+      width: 68%;
+      height: 68%;
+      display: block;
+    }
+    .modal-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #ff7728, #ffa52e);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(212, 82, 14, 0.26);
+    }
+    .modal-card.is-egg-modal .modal-badge {
+      background: linear-gradient(90deg, #f59e0b, #fb7185);
+    }
+    .modal-close {
+      position: absolute;
+      z-index: 10; /* above .modal-hero (later positioned sibling) so it is never covered */
+      top: 12px;
+      right: 12px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid #edd8c0;
+      background: rgba(255, 253, 249, 0.92);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .modal-body {
+      padding: 2px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .modal-title {
+      margin: 0;
+      width: 100%;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.32;
+    }
+    .modal-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .tag-dist {
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--mint-bg);
+      color: #197844;
+      border: 1px solid #b9e8cd;
+    }
+    .tag-cat {
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--orange-soft);
+      color: var(--orange-deep);
+      border: 1px solid #fbd1ae;
+    }
+    .modal-desc {
+      width: 100%;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #69513f;
+      background: #faf0e2;
+      border: 1px solid #eddac2;
+      border-radius: 12px;
+      padding: 9px 12px;
+      text-align: left;
+    }
+    .modal-card.is-egg-modal .modal-desc {
+      background: #fff7e2;
+      border-color: #f4d284;
+      color: #7c4d12;
+      text-align: center;
+      font-weight: 700;
+    }
+    .nav-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 2px;
+    }
+    .nav-grid.hidden { display: none; }
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      border-radius: 13px;
+      padding: 11px 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.1s ease;
+    }
+    .nav-btn:active { transform: scale(0.97); }
+    .nav-amap {
+      background: linear-gradient(135deg, #2b7fff, #1096ff);
+      box-shadow: 0 4px 12px rgba(25, 130, 255, 0.24);
+    }
+    .nav-baidu {
+      background: linear-gradient(135deg, #4b63ff, #6247f5);
+      box-shadow: 0 4px 12px rgba(79, 86, 245, 0.24);
+    }
+    .again-btn {
+      width: 100%;
+      border: none;
+      border-radius: 13px;
+      padding: 13px;
+      font-size: 15.5px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(175, 60, 6, 0.32);
+      background: linear-gradient(180deg, #ffc14d 0%, #ff862e 55%, #f26416 100%);
+      box-shadow: 0 3px 0 #cb4e0a;
+      cursor: pointer;
+    }
+    .again-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #cb4e0a; }
+
+
+    .card-fortune {
+      display: none;
+      width: 100%;
+      font-size: 11.5px;
+      font-weight: 800;
+      line-height: 1.4;
+      color: #a4480f;
+      background: #fff1dc;
+      border: 1px dashed #f0b878;
+      border-radius: 9px;
+      padding: 4px 7px;
+      display: none;
+    }
+    .stage-card.is-winner .card-fortune { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .stage-card.is-winner .card-addr-line { display: none; }
+    .modal-fortune {
+      width: 100%;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.5;
+      color: #a4480f;
+      background: #fff1dc;
+      border: 1px dashed #f0b878;
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- 1. Top Status & Filter Zone -->
+    <section class="top-zone">
+      <header class="header">
+        <div class="brand-group">
+          <h1 class="brand-title">今天吃什么</h1>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="relocate-btn" class="relocate-btn">定位附近</button>
+        </div>
+      </header>
+
+      <div id="status-bar" class="status-bar warn" role="status">
+        <div class="status-left">
+          <span class="status-dot"></span>
+          <span id="status-text">定位用于查找附近餐馆</span>
+        </div>
+        <button type="button" id="demo-loc-btn" class="demo-loc-btn show">使用示例位置</button>
+      </div>
+
+      <div class="filter-strip" aria-label="半径与菜系口味筛选">
+        <div class="radius-switch" role="group" aria-label="搜索半径">
+          <button type="button" class="radius-btn active" data-radius="1000">1km</button>
+          <button type="button" class="radius-btn" data-radius="3000">3km</button>
+        </div>
+        <select id="f-cuisine" aria-label="菜系筛选">
+          <option value="ALL">全部菜系</option>
+          <option value="快餐简餐">快餐简餐</option>
+          <option value="面食粉类">面食粉类</option>
+          <option value="川湘重口">川湘重口</option>
+          <option value="日韩西餐">日韩西餐</option>
+          <option value="轻食健康">轻食健康</option>
+        </select>
+        <select id="f-flavor" aria-label="口味筛选">
+          <option value="ALL">全部口味</option>
+          <option value="香辣">香辣过瘾</option>
+          <option value="咸鲜">咸鲜下饭</option>
+          <option value="清淡">清淡养胃</option>
+        </select>
+        <select id="f-price" aria-label="价格区间筛选">
+          <option value="ALL">人均不限</option>
+          <option value="0-10">0-10</option>
+          <option value="10-20">10-20</option>
+          <option value="20-30">20-30</option>
+          <option value="30-40">30-40</option>
+          <option value="40+">40+</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- 2. Full-Height C-Position Main Stage -->
+    <section class="stage-zone">
+      <div id="stage-cabinet" class="stage-cabinet">
+        <div class="stage-topbar">
+          <div class="stage-lights" aria-hidden="true">
+            <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+            <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+            <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+          </div>
+          <span id="stage-phase" class="stage-phase">等待定位</span>
+        </div>
+
+        <div id="carousel-viewport" class="carousel-viewport">
+          <div class="center-pointer-top"></div>
+          <div class="center-pointer-bottom"></div>
+          <div class="side-curtain left"></div>
+          <div class="side-curtain right"></div>
+
+          <div id="stage-overlay" class="stage-overlay">
+            <div class="overlay-icon">
+              <svg viewBox="0 0 64 64" fill="none">
+                <circle cx="32" cy="32" r="22" fill="#FFF7EB" stroke="#E86B1E" stroke-width="3.5"/>
+                <circle cx="32" cy="32" r="9" fill="#FF8C3B"/>
+                <path d="M32 4v8M32 52v8M4 32h8M52 32h8" stroke="#E86B1E" stroke-width="3.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div id="overlay-msg" class="overlay-msg">点击「定位附近」查找周边餐馆，也可使用示例位置。</div>
+          </div>
+
+          <div id="carousel-track" class="carousel-track"></div>
+        </div>
+
+        <div class="stage-footbar">
+          <span id="pool-count" class="pool-badge">待定位</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Fixed Bottom CTA & Today's Record Strip -->
+    <section class="bottom-zone">
+      <div class="cta-row">
+        <button type="button" id="spin-btn" class="spin-btn" disabled>等待定位</button>
+        <button type="button" id="review-btn" class="review-btn">查看推荐</button>
+      </div>
+      <div class="stats-bar" aria-label="今日推荐记录">
+        <div class="stats-counts">
+          <span>今日推荐 <b id="st-total">0</b> 次</span>
+          <span>·</span>
+          <span>餐馆 <b id="st-shop">0</b></span>
+          <span>·</span>
+          <span>灵感 <b id="st-egg">0</b></span>
+        </div>
+        <div id="st-last" class="stats-last">暂无推荐</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Centered Result / Easter Egg Modal -->
+  <div id="modal-mask" class="modal-mask" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <div id="modal-card" class="modal-card">
+      <button type="button" id="m-close" class="modal-close" aria-label="关闭弹窗">×</button>
+      <div class="modal-hero">
+        <div id="m-illus" class="modal-illus"></div>
+        <span id="m-badge" class="modal-badge">用餐推荐</span>
+      </div>
+      <div class="modal-body">
+        <h2 id="m-title" class="modal-title">--</h2>
+        <div class="modal-tags">
+          <span id="m-tag1" class="tag-dist">距您 -- 米</span>
+          <span id="m-tag2" class="tag-cat">--</span>
+        </div>
+        <div id="m-desc" class="modal-desc">地址：--</div>
+        <div id="m-fortune" class="modal-fortune">--</div>
+        <div id="nav-grid" class="nav-grid">
+          <a id="nav-amap" class="nav-btn nav-amap" href="#" target="_blank" rel="noopener">高德地图导航</a>
+          <a id="nav-baidu" class="nav-btn nav-baidu" href="#" target="_blank" rel="noopener">百度地图导航</a>
+        </div>
+        <button type="button" id="m-again" class="again-btn">再推荐一次</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DEMO_GCJ = { lat: 22.543096, lng: 114.057865, label: "深圳市民中心" };
+      const CARD_GAP = 12;
+
+      // Pure Frontend Hand-Crafted Vector Cuisine Illustration Badges (Zero Random Network Images)
+      const CUISINE_SPECS = {
+        hotpot: {
+          grad: "linear-gradient(135deg, #ffe0d4 0%, #ffb194 100%)",
+          kws: ["火锅", "串串", "麻辣烫", "冒菜", "寿喜烧", "涮", "毛肚", "肥牛", "椰子鸡", "鱼锅", "蛙锅"],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<path d="M27 14c0 4-3 5-3 9M40 11c0 5-3 6-3 11M53 14c0 4-3 5-3 9" stroke="#E24B26" stroke-width="3.2" stroke-linecap="round"/>' +
+               '<path d="M10 38h8M62 38h8" stroke="#8C3B2B" stroke-width="4.5" stroke-linecap="round"/>' +
+               '<ellipse cx="40" cy="36" rx="24" ry="10" fill="#FFF3E6" stroke="#C83E1D" stroke-width="3"/>' +
+               '<ellipse cx="40" cy="36" rx="20" ry="7.5" fill="#EE4E26"/>' +
+               '<path d="M40 28.5c4 3 4 11 0 15" stroke="#FFF3E6" stroke-width="2.6" stroke-linecap="round"/>' +
+               '<circle cx="31" cy="35" r="3" fill="#FFD470"/><circle cx="48" cy="37" r="3.2" fill="#FFE8B3"/>' +
+               '<path d="M16 37c0 15 10 25 24 25s24-10 24-25" fill="#D9411E" stroke="#9B2911" stroke-width="3"/>' +
+               '<path d="M26 64h28" stroke="#8C3B2B" stroke-width="4" stroke-linecap="round"/></svg>'
+        },
+        japanese: {
+          grad: "linear-gradient(135deg, #ffe6dc 0%, #ffc2ad 100%)",
+          kws: ["日本", "日料", "寿司", "刺身", "居酒屋", "豚骨", "天妇罗", "鳗鱼", "怀石", "烧鸟", "日式"],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<rect x="12" y="42" width="56" height="20" rx="8" fill="#362C28"/>' +
+               '<rect x="16" y="34" width="48" height="17" rx="8.5" fill="#FFFDF9" stroke="#E5D5C3" stroke-width="2.5"/>' +
+               '<path d="M15 33c4-9 46-9 50 0 1 4-3 8-9 8H24c-6 0-10-4-9-8z" fill="#FF6F47"/>' +
+               '<path d="M25 28l7 12M38 27l7 13M51 28l6 11" stroke="#FFD6C6" stroke-width="2.6" stroke-linecap="round"/>' +
+               '<rect x="34" y="25" width="12" height="26" rx="2" fill="#2A3B2C"/></svg>'
+        },
+        western_pizza: {
+          grad: "linear-gradient(135deg, #ffefd1 0%, #ffc978 100%)",
+          kws: ["西餐", "披萨", "必胜客", "牛排", "意面", "萨莉亚", "法国", "意大利", "墨西哥", "塔可"],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<path d="M40 13L66 60c-16 8-36 8-52 0L40 13z" fill="#FFD15C" stroke="#C96F18" stroke-width="3" stroke-linejoin="round"/>' +
+               '<path d="M14 60c16 8 36 8 52 0l-3-6c-14 7-32 7-46 0l-3 6z" fill="#E48829"/>' +
+               '<circle cx="40" cy="34" r="4.8" fill="#E04328"/><circle cx="32" cy="48" r="4.5" fill="#E04328"/><circle cx="49" cy="49" r="4.5" fill="#E04328"/>' +
+               '<circle cx="41" cy="45" r="2.5" fill="#279B58"/><circle cx="36" cy="25" r="2.2" fill="#279B58"/></svg>'
+        },
+        bbq: {
+          grad: "linear-gradient(135deg, #ffe5cc 0%, #ffad66 100%)",
+          kws: ["烧烤", "烤肉", "烤串", "炙", "炭火", "烤鱼", "烤羊", "串吧", "大排档", "韩式烤"],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<path d="M18 62L62 18" stroke="#9E5A2A" stroke-width="3.5" stroke-linecap="round"/>' +
+               '<rect x="42" y="22" width="15" height="11" rx="4.5" transform="rotate(-45 42 22)" fill="#D85227" stroke="#8C2D12" stroke-width="2.5"/>' +
+               '<circle cx="39" cy="41" r="6.5" fill="#F4B43A" stroke="#A66B14" stroke-width="2.5"/>' +
+               '<rect x="21" y="43" width="16" height="11" rx="4.5" transform="rotate(-45 21 43)" fill="#C9451E" stroke="#8C2D12" stroke-width="2.5"/>' +
+               '<path d="M52 46c3-4 2-8 5-12M59 54c3-3 2-7 5-10" stroke="#F06A2B" stroke-width="3" stroke-linecap="round"/></svg>'
+        },
+        noodle: {
+          grad: "linear-gradient(135deg, #fff0cf 0%, #ffc875 100%)",
+          kws: ["面", "粉", "米线", "螺蛳", "抄手", "云吞", "馄饨", "拉面", "刀削", "肥肠粉", "酸辣粉", "河粉", "肠粉", "肉丸", "汤粉"],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<path d="M22 17h42M26 23h38" stroke="#8E4A1E" stroke-width="3.2" stroke-linecap="round"/>' +
+               '<path d="M31 17v21M38 17v21M45 17v21" stroke="#F6B940" stroke-width="3.2" stroke-linecap="round"/>' +
+               '<path d="M14 41h52c-2 15-12 24-26 24S16 56 14 41z" fill="#EC6525" stroke="#9C3711" stroke-width="3" stroke-linejoin="round"/>' +
+               '<ellipse cx="52" cy="39" rx="7" ry="4.5" fill="#FFFDF9"/><circle cx="52" cy="39" r="2.6" fill="#FF981A"/>' +
+               '<circle cx="27" cy="39" r="3" fill="#29A35B"/><circle cx="34" cy="40" r="2.5" fill="#29A35B"/></svg>'
+        },
+        coffee_tea: {
+          grad: "linear-gradient(135deg, #f9e8d4 0%, #e7be92 100%)",
+          kws: ["咖啡", "茶饮", "奶茶", "果茶", "星巴克", "瑞幸", "喜茶", "奈雪", "霸王茶姬", "茶颜", "一点点", "柠檬茶", "饮品", "coffee", "tea"],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<path d="M45 11l6 17" stroke="#289E5A" stroke-width="4" stroke-linecap="round"/>' +
+               '<path d="M23 28h34l-4 37a5 5 0 01-5 4H32a5 5 0 01-5-4l-4-37z" fill="#FFF7EC" stroke="#8F552B" stroke-width="3" stroke-linejoin="round"/>' +
+               '<path d="M25 41h30l-2 15H27l-2-15z" fill="#C97F49"/>' +
+               '<path d="M21 28c0-6 8-10 19-10s19 4 19 10H21z" fill="#FFFDF9" stroke="#8F552B" stroke-width="3"/>' +
+               '<circle cx="34" cy="60" r="2.5" fill="#5A3318"/><circle cx="41" cy="61" r="2.5" fill="#5A3318"/><circle cx="47" cy="59" r="2.5" fill="#5A3318"/></svg>'
+        },
+        burger: {
+          grad: "linear-gradient(135deg, #ffedd0 0%, #ffba63 100%)",
+          kws: ["麦当劳", "肯德基", "汉堡", "炸鸡", "华莱士", "塔斯汀", "西式快餐", "kfc", "mcdonald", "burger", "薯条"],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<path d="M17 35c0-12 10-20 23-20s23 8 23 20H17z" fill="#F29B34" stroke="#9E4E12" stroke-width="3"/>' +
+               '<circle cx="31" cy="24" r="1.8" fill="#FFF6E5"/><circle cx="40" cy="21" r="1.8" fill="#FFF6E5"/><circle cx="49" cy="25" r="1.8" fill="#FFF6E5"/>' +
+               '<path d="M14 40c5 3 10-2 15 1s10-2 15 1 10-2 15 1 6-1 7-1" stroke="#28A45A" stroke-width="4" stroke-linecap="round"/>' +
+               '<rect x="16" y="44" width="48" height="8" rx="4" fill="#9E421B"/>' +
+               '<path d="M22 44l8 6 8-6" fill="#FFD24C"/>' +
+               '<rect x="18" y="54" width="44" height="10" rx="5" fill="#F29B34" stroke="#9E4E12" stroke-width="3"/></svg>'
+        },
+        dimsum: {
+          grad: "linear-gradient(135deg, #fff3dc 0%, #f5ce93 100%)",
+          kws: ["粤", "早茶", "点心", "包", "饺", "生煎", "茶餐厅", "烧腊", "潮汕", "顺德", "酒楼", "煲", "粥", "饼", "馍"],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<ellipse cx="40" cy="52" rx="26" ry="11" fill="#E8B778" stroke="#9C6227" stroke-width="3"/>' +
+               '<path d="M14 45v8c0 6 11.6 11 26 11s26-5 26-11v-8" fill="#DDA662" stroke="#9C6227" stroke-width="3"/>' +
+               '<path d="M29 44c0-7 5-12 11-12s11 5 11 12c0 4-4 7-11 7s-11-3-11-7z" fill="#FFFDF9" stroke="#C59B6D" stroke-width="2.6"/>' +
+               '<path d="M22 48c0-6 4-10 9-10s9 4 9 10" fill="#FFFDF9" stroke="#C59B6D" stroke-width="2.4"/>' +
+               '<path d="M40 48c0-6 4-10 9-10s9 4 9 10" fill="#FFFDF9" stroke="#C59B6D" stroke-width="2.4"/>' +
+               '<circle cx="40" cy="33" r="2" fill="#F2852E"/></svg>'
+        },
+        spicy: {
+          grad: "linear-gradient(135deg, #ffe2d6 0%, #ff9d78 100%)",
+          kws: ["川", "湘", "辣", "酸菜鱼", "水煮", "重庆", "成都", "湖南", "江西", "牛蛙", "干锅", "小龙虾", "毛血旺", "小炒"],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<ellipse cx="40" cy="46" rx="26" ry="15" fill="#FFF8EE" stroke="#B83B1A" stroke-width="3"/>' +
+               '<ellipse cx="40" cy="46" rx="20" ry="10.5" fill="#F2562B"/>' +
+               '<path d="M28 43c6-9 18-9 25-1-5 8-18 9-25 1z" fill="#D9291C"/>' +
+               '<path d="M52 40c3-2 6-1 8 2" stroke="#269A55" stroke-width="3.2" stroke-linecap="round"/>' +
+               '<circle cx="33" cy="49" r="3" fill="#FFD76A"/><circle cx="45" cy="48" r="3" fill="#FFF3D6"/></svg>'
+        },
+        light: {
+          grad: "linear-gradient(135deg, #e5f9ec 0%, #ade6c2 100%)",
+          kws: ["轻食", "沙拉", "素食", "赛百味", "subway", "wagas", "三明治", "果蔬", "健康", "能量碗", "减脂"],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<path d="M16 42h48c-2 14-11 22-24 22S18 56 16 42z" fill="#FFFDF8" stroke="#238A52" stroke-width="3" stroke-linejoin="round"/>' +
+               '<circle cx="30" cy="37" r="9" fill="#46BE76"/><circle cx="46" cy="36" r="9" fill="#68D18E"/>' +
+               '<circle cx="38" cy="39" r="6" fill="#FF6B4A"/><circle cx="51" cy="40" r="4.5" fill="#FFD04D"/></svg>'
+        },
+        dessert: {
+          grad: "linear-gradient(135deg, #ffe7ee 0%, #ffb8cd 100%)",
+          kws: ["甜品", "蛋糕", "烘焙", "面包", "冰", "糖水", "泡芙", "舒芙蕾", "可颂", "雪糕"],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<path d="M18 38L44 22l18 14v22H18V38z" fill="#FFF6E8" stroke="#B84B68" stroke-width="3" stroke-linejoin="round"/>' +
+               '<path d="M18 47h44" stroke="#F794AE" stroke-width="4"/>' +
+               '<path d="M18 38c6 4 12-2 18 2s12-2 18 2 6-2 8-2" stroke="#FF6F91" stroke-width="3.5" stroke-linecap="round"/>' +
+               '<circle cx="42" cy="20" r="5.5" fill="#EE3A57"/><path d="M42 14c2-3 5-4 7-3" stroke="#289E5A" stroke-width="2.5" stroke-linecap="round"/></svg>'
+        },
+        rice: {
+          grad: "linear-gradient(135deg, #fff0d6 0%, #ffc77d 100%)",
+          kws: [],
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<path d="M17 42c1-13 11-21 23-21s22 8 23 21H17z" fill="#FFFDF9" stroke="#C57B30" stroke-width="2.8"/>' +
+               '<ellipse cx="45" cy="33" rx="8.5" ry="5.5" fill="#FFE699"/><circle cx="45" cy="33" r="3.2" fill="#FF841F"/>' +
+               '<circle cx="30" cy="35" r="3" fill="#2BA45D"/>' +
+               '<path d="M15 43h50c-2 14-11 22-25 22S17 57 15 43z" fill="#FF8833" stroke="#A64812" stroke-width="3" stroke-linejoin="round"/></svg>'
+        }
+      };
+
+      const MATCH_ORDER = [
+        "hotpot", "japanese", "coffee_tea", "burger", "western_pizza",
+        "bbq", "light", "dessert", "noodle", "spicy", "dimsum"
+      ];
+
+      // Occasional meal ideas
+      const EASTER_EGGS = [
+        {
+          kind: "egg",
+          id: "egg_fasting",
+          fortune: "找个地方坐坐，歇一会儿",
+          title: "饭后喝杯咖啡",
+          shortTitle: "饭后咖啡",
+          subTitle: "找间附近的咖啡馆",
+          displayCat: "用餐灵感",
+          pillRight: "换个思路",
+          tag1: "咖啡",
+          tag2: "餐后小憩",
+          desc: "吃完饭可以找一家附近的咖啡馆，喝杯喜欢的饮品。",
+          badgeGrad: "linear-gradient(135deg, #e3f8ef 0%, #9de2c4 100%)",
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<path d="M46 12l5 15" stroke="#188C52" stroke-width="3.6" stroke-linecap="round"/>' +
+               '<path d="M24 27h32l-4 37a5 5 0 01-5 4H33a5 5 0 01-5-4l-4-37z" fill="#FFFDF9" stroke="#1D6B44" stroke-width="3"/>' +
+               '<path d="M26 37h28l-2.5 23h-23L26 37z" fill="#4A2E1B"/>' +
+               '<rect x="31" y="41" width="7" height="7" rx="1.8" fill="#FFF6E8" opacity="0.85"/>' +
+               '<rect x="42" y="45" width="7" height="7" rx="1.8" fill="#FFF6E8" opacity="0.85"/>' +
+               '<path d="M61 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5z" fill="#F59E0B"/></svg>'
+        },
+        {
+          kind: "egg",
+          id: "egg_freedom",
+          fortune: "从自己想吃的菜开始选",
+          title: "选一道想吃的菜",
+          shortTitle: "按菜选店",
+          subTitle: "从最想吃的一道菜开始",
+          displayCat: "用餐灵感",
+          pillRight: "换个思路",
+          tag1: "按口味选",
+          tag2: "看看菜单",
+          desc: "想想今天最想吃哪道菜，再看看哪些餐馆有这道菜。",
+          badgeGrad: "linear-gradient(135deg, #fff0c2 0%, #ffbe55 100%)",
+          svg: '<svg viewBox="0 0 80 80" fill="none">' +
+               '<path d="M16 54L12 28l15 11 13-18 13 18 15-11-4 26H16z" fill="#FFB830" stroke="#A6530E" stroke-width="3" stroke-linejoin="round"/>' +
+               '<rect x="17" y="56" width="46" height="7" rx="3.5" fill="#F2741F" stroke="#A6530E" stroke-width="2.6"/>' +
+               '<circle cx="40" cy="43" r="4" fill="#FFF9E6"/><circle cx="26" cy="46" r="3" fill="#FFF9E6"/><circle cx="54" cy="46" r="3" fill="#FFF9E6"/>' +
+               '<path d="M40 9l2 4 4 2-4 2-2 4-2-4-4-2 4-2 2-4z" fill="#FF6B2C"/></svg>'
+        }
+      ];
+
+      function matchCuisineVisual(title, rawCat, shortCat, cuisineBucket) {
+        const text = (title + " " + rawCat + " " + shortCat + " " + cuisineBucket).toLowerCase();
+        for (let i = 0; i < MATCH_ORDER.length; i++) {
+          const key = MATCH_ORDER[i];
+          const spec = CUISINE_SPECS[key];
+          for (let j = 0; j < spec.kws.length; j++) {
+            if (text.indexOf(spec.kws[j]) !== -1) {
+              return { key: key, grad: spec.grad, svg: spec.svg };
+            }
+          }
+        }
+        return { key: "rice", grad: CUISINE_SPECS.rice.grad, svg: CUISINE_SPECS.rice.svg };
+      }
+
+      // Local 干饭签文 lexicon, grouped by real cuisine/flavor (no cross-flavor lines)
+      const FORTUNES = {
+        hot: ["【今日宜·热辣破局】诸事皆顺，唯缺一顿红油", "【今日宜·辣醒灵魂】微汗即通，困意全消", "【今日宜·烟火壮胆】热气腾腾，百事可成"],
+        fresh: ["【今日宜·静心养神】清淡入胃，下午思路更稳", "【今日宜·鲜甜静气】一口清鲜，心绪自安", "【今日宜·轻盈上阵】少负担，多灵感"],
+        steady: ["【今日宜·稳妥踏实】一顿安稳，下午不慌", "【今日宜·克制有度】七分饱足，思路在线", "【今日宜·一餐定心】简单吃好，万事从容"],
+        drink: ["【今日宜·提神醒脑】一杯入魂，灵感自来", "【今日宜·微醺下午】小酌一杯，效率翻倍"],
+        sweet: ["【今日宜·甜蜜补给】糖分到位，心情翻红", "【今日宜·治愈一口】甜到心里，疲惫退散"]
+      };
+
+      function fortuneGroup(key, flavor, cuisine) {
+        const mild = flavor === "清淡" || cuisine === "轻食健康";
+        if (key === "hotpot" || key === "spicy" || key === "bbq") return mild ? "steady" : "hot";
+        if (key === "japanese" || key === "light") return "fresh";
+        if (key === "coffee_tea") return "drink";
+        if (key === "dessert") return "sweet";
+        if (flavor === "香辣") return "hot";
+        if (mild) return "fresh";
+        return "steady";
+      }
+
+      function pickFortune(key, flavor, cuisine) {
+        const arr = FORTUNES[fortuneGroup(key, flavor, cuisine)];
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function normalizeShop(raw, idx) {
+        const title = String(raw.title || raw.name || "周边美食门店").trim();
+        const rawCat = String(raw.raw_category || raw.category || "美食").trim();
+        const shortCat = String(raw.category || raw.cuisine || "餐饮美食").trim();
+        const cuisine = String(raw.cuisine || "快餐简餐").trim();
+        const flavor = String(raw.flavor || "咸鲜").trim();
+        const dist = Math.max(1, Math.round(Number(raw.distance_m || raw._distance || 0)));
+        const address = String(raw.address || "周边营业门店").trim();
+        const city = String(raw.city || "").trim();
+        const lat = Number(raw.location ? raw.location.lat : raw.lat);
+        const lng = Number(raw.location ? raw.location.lng : raw.lng);
+        const vis = matchCuisineVisual(title, rawCat, shortCat, cuisine);
+        return {
+          kind: "shop",
+          id: String(raw.id || ("shop_" + idx + "_" + title)),
+          title: title,
+          displayCat: shortCat,
+          cuisine: cuisine,
+          flavor: flavor,
+          distance_m: dist,
+          address: address,
+          city: city,
+          lat: lat,
+          lng: lng,
+          badgeGrad: vis.grad,
+          svg: vis.svg,
+          fortune: pickFortune(vis.key, flavor, cuisine),
+          price: Number(raw.price) > 0 ? Math.round(Number(raw.price)) : null
+        };
+      }
+
+      // Standard Krasovsky 1940 WGS-84 -> GCJ-02 Mars Coordinate Correction
+      const PI = Math.PI;
+      const AXIS_A = 6378245.0;
+      const OFFSET_EE = 0.00669342162296594323;
+
+      function outOfChina(lat, lng) {
+        return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
+      }
+
+      function transformLat(x, y) {
+        let ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+        ret += (20.0 * Math.sin(6.0 * x * PI) + 20.0 * Math.sin(2.0 * x * PI)) * 2.0 / 3.0;
+        ret += (20.0 * Math.sin(y * PI) + 40.0 * Math.sin(y / 3.0 * PI)) * 2.0 / 3.0;
+        ret += (160.0 * Math.sin(y / 12.0 * PI) + 320.0 * Math.sin(y * PI / 30.0)) * 2.0 / 3.0;
+        return ret;
+      }
+
+      function transformLng(x, y) {
+        let ret = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+        ret += (20.0 * Math.sin(6.0 * x * PI) + 20.0 * Math.sin(2.0 * x * PI)) * 2.0 / 3.0;
+        ret += (20.0 * Math.sin(x * PI) + 40.0 * Math.sin(x / 3.0 * PI)) * 2.0 / 3.0;
+        ret += (150.0 * Math.sin(x / 12.0 * PI) + 300.0 * Math.sin(x / 30.0 * PI)) * 2.0 / 3.0;
+        return ret;
+      }
+
+      function wgs84ToGcj02(wgsLat, wgsLng) {
+        if (outOfChina(wgsLat, wgsLng)) {
+          return { lat: Number(wgsLat.toFixed(6)), lng: Number(wgsLng.toFixed(6)) };
+        }
+        let dLat = transformLat(wgsLng - 105.0, wgsLat - 35.0);
+        let dLng = transformLng(wgsLng - 105.0, wgsLat - 35.0);
+        const radLat = wgsLat / 180.0 * PI;
+        let magic = Math.sin(radLat);
+        magic = 1 - OFFSET_EE * magic * magic;
+        const sqrtMagic = Math.sqrt(magic);
+        dLat = (dLat * 180.0) / ((AXIS_A * (1 - OFFSET_EE)) / (magic * sqrtMagic) * PI);
+        dLng = (dLng * 180.0) / (AXIS_A / sqrtMagic * Math.cos(radLat) * PI);
+        return {
+          lat: Number((wgsLat + dLat).toFixed(6)),
+          lng: Number((wgsLng + dLng).toFixed(6))
+        };
+      }
+
+      const state = {
+        lat: null,
+        lng: null,
+        isRealGps: false,
+        radius: 1000,
+        allItems: [],
+        activePool: [],
+        spinning: false,
+        currentPick: null,
+        cardW: 260,
+        centerOffset: 50,
+        activeCenterIdx: 1
+      };
+
+      const elStatusBar = document.getElementById("status-bar");
+      const elStatusText = document.getElementById("status-text");
+      const elDemoLocBtn = document.getElementById("demo-loc-btn");
+      const elPoolCount = document.getElementById("pool-count");
+      const elStageCabinet = document.getElementById("stage-cabinet");
+      const elStagePhase = document.getElementById("stage-phase");
+      const elViewport = document.getElementById("carousel-viewport");
+      const elTrack = document.getElementById("carousel-track");
+      const elOverlay = document.getElementById("stage-overlay");
+      const elOverlayMsg = document.getElementById("overlay-msg");
+      const elSpinBtn = document.getElementById("spin-btn");
+      const elReviewBtn = document.getElementById("review-btn");
+      const selCuisine = document.getElementById("f-cuisine");
+      const selFlavor = document.getElementById("f-flavor");
+      const selPrice = document.getElementById("f-price");
+
+      const elStTotal = document.getElementById("st-total");
+      const elStShop = document.getElementById("st-shop");
+      const elStEgg = document.getElementById("st-egg");
+      const elStLast = document.getElementById("st-last");
+
+      const elModalMask = document.getElementById("modal-mask");
+      const elModalCard = document.getElementById("modal-card");
+      const elMIllus = document.getElementById("m-illus");
+      const elMBadge = document.getElementById("m-badge");
+      const elMTitle = document.getElementById("m-title");
+      const elMTag1 = document.getElementById("m-tag1");
+      const elMTag2 = document.getElementById("m-tag2");
+      const elMDesc = document.getElementById("m-desc");
+      const elMFortune = document.getElementById("m-fortune");
+      const elNavGrid = document.getElementById("nav-grid");
+      const elNavAmap = document.getElementById("nav-amap");
+      const elNavBaidu = document.getElementById("nav-baidu");
+      const elMAgain = document.getElementById("m-again");
+
+      // Date-scoped recommendations for the current browser session
+      function todayKey() {
+        const d = new Date();
+        return "eat_stats_" + d.getFullYear() + "_" + (d.getMonth() + 1) + "_" + d.getDate();
+      }
+
+      function loadStats() {
+        try {
+          const raw = sessionStorage.getItem(todayKey());
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return { total: 0, shop: 0, egg: 0, last: "暂无推荐" };
+      }
+
+      function renderStats(st) {
+        elStTotal.textContent = String(st.total || 0);
+        elStShop.textContent = String(st.shop || 0);
+        elStEgg.textContent = String(st.egg || 0);
+        elStLast.textContent = st.last || "暂无推荐";
+      }
+
+      function recordDrawResult(entry) {
+        const st = loadStats();
+        st.total = (st.total || 0) + 1;
+        if (entry.kind === "egg") {
+          st.egg = (st.egg || 0) + 1;
+          st.last = "灵感：" + entry.shortTitle;
+        } else {
+          st.shop = (st.shop || 0) + 1;
+          st.last = "上次推荐：" + entry.title;
+        }
+        try {
+          sessionStorage.setItem(todayKey(), JSON.stringify(st));
+        } catch (_) {}
+        renderStats(st);
+      }
+
+      function vibrate(pattern) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (_) {}
+      }
+
+      function setStatus(text, level, showDemoBtn) {
+        elStatusText.textContent = text;
+        elStatusBar.className = "status-bar" + (level ? " " + level : "");
+        elDemoLocBtn.classList.toggle("show", Boolean(showDemoBtn));
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function computeViewportMetrics() {
+        const vw = elViewport.clientWidth || 340;
+        const cardW = Math.round(vw * 0.72); // C-position large card ~72% width
+        const centerOffset = Math.round((vw - cardW) / 2);
+        state.cardW = cardW;
+        state.centerOffset = centerOffset;
+      }
+
+      function titleSizeClass(text) {
+        const len = String(text || "").length;
+        if (len >= 15) return " len-lg";
+        if (len >= 11) return " len-md";
+        return "";
+      }
+
+      // Atomic Single-Record Card Renderer: Top, Badge, Name, Distance & Cuisine 100% Bound Together
+      function buildStageCardHtml(entry, extraClass) {
+        const wStyle = "width:" + state.cardW + "px;min-width:" + state.cardW + "px;max-width:" + state.cardW + "px;";
+        if (entry.kind === "egg") {
+          return (
+            '<article class="stage-card card-egg' + (extraClass ? " " + extraClass : "") + '" style="' + wStyle + '">' +
+              '<div class="card-top-row">' +
+                '<span class="card-pill-cat">' + escapeHtml(entry.displayCat) + '</span>' +
+                '<span class="card-pill-dist">' + escapeHtml(entry.pillRight) + '</span>' +
+              '</div>' +
+              '<div class="illus-badge" style="background:' + entry.badgeGrad + ';">' + entry.svg + '</div>' +
+              '<div class="card-main-info">' +
+                '<h3 class="card-shop-name' + titleSizeClass(entry.shortTitle) + '">' + escapeHtml(entry.shortTitle) + '</h3>' +
+                '<div class="card-sub-tags">' +
+                  '<span class="sub-tag">' + escapeHtml(entry.subTitle) + '</span>' +
+                '</div>' +
+                '<div class="card-addr-line">' + escapeHtml(entry.tag1 + " · " + entry.tag2) + '</div>' +
+                '<div class="card-fortune">' + escapeHtml(entry.fortune) + '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }
+
+        return (
+          '<article class="stage-card' + (extraClass ? " " + extraClass : "") + '" style="' + wStyle + '">' +
+            '<div class="card-top-row">' +
+              '<span class="card-pill-cat">' + escapeHtml(entry.displayCat) + '</span>' +
+              '<span class="card-pill-dist">距您 ' + entry.distance_m + 'm</span>' +
+            '</div>' +
+            '<div class="illus-badge" style="background:' + entry.badgeGrad + ';">' + entry.svg + '</div>' +
+            '<div class="card-main-info">' +
+              '<h3 class="card-shop-name' + titleSizeClass(entry.title) + '">' + escapeHtml(entry.title) + '</h3>' +
+              '<div class="card-sub-tags">' +
+                '<span class="sub-tag mint">' + escapeHtml(entry.cuisine) + '</span>' +
+                '<span class="sub-tag">' + escapeHtml(entry.flavor) + '口味</span>' +
+              '</div>' +
+              '<div class="card-addr-line">' + escapeHtml(entry.address) + '</div>' +
+              '<div class="card-fortune">' + escapeHtml(entry.fortune) + '</div>' +
+            '</div>' +
+          '</article>'
+        );
+      }
+
+      function trackXForIndex(idx) {
+        const step = state.cardW + CARD_GAP;
+        return state.centerOffset - idx * step;
+      }
+
+      function renderRestingCarousel(pool) {
+        computeViewportMetrics();
+        elStageCabinet.classList.remove("locked-shop", "locked-egg");
+        if (!pool.length) {
+          elTrack.innerHTML = "";
+          return;
+        }
+        const centerItem = state.currentPick && (state.currentPick.kind === "egg" || pool.some(function (p) { return p.id === state.currentPick.id; }))
+          ? state.currentPick
+          : pool[0];
+        const leftItem = pool.length > 1 ? pool[1 % pool.length] : EASTER_EGGS[0];
+        const rightItem = pool.length > 2 ? pool[2 % pool.length] : EASTER_EGGS[1];
+
+        const trio = [leftItem, centerItem, rightItem];
+        elTrack.innerHTML =
+          buildStageCardHtml(trio[0], "") +
+          buildStageCardHtml(trio[1], "is-focus") +
+          buildStageCardHtml(trio[2], "");
+        state.activeCenterIdx = 1;
+        elTrack.style.transform = "translate3d(" + trackXForIndex(1) + "px, 0, 0)";
+      }
+
+      // Shops without a known price are always kept (avoid over-filtering to zero)
+      function priceOk(it) {
+        const v = selPrice.value;
+        if (v === "ALL" || it.price === null || it.price === undefined) return true;
+        const lo = v === "40+" ? 40 : Number(v.split("-")[0]);
+        const hi = v === "40+" ? Infinity : Number(v.split("-")[1]);
+        return it.price >= lo && it.price < hi;
+      }
+
+      function applyFilters(fromUser) {
+        if (!state.allItems.length) {
+          state.activePool = [];
+          elPoolCount.textContent = "0 家";
+          renderRestingCarousel([]);
+          elSpinBtn.disabled = true;
+          return;
+        }
+
+        const c = selCuisine.value;
+        const f = selFlavor.value;
+        let matched = state.allItems.filter(function (it) {
+          return (c === "ALL" || it.cuisine === c) &&
+                 (f === "ALL" || it.flavor === f) &&
+                 priceOk(it);
+        });
+
+        if (matched.length === 0) {
+          matched = state.allItems.slice();
+          elPoolCount.textContent = "已放宽 " + matched.length + " 家";
+        } else {
+          elPoolCount.textContent = "候选 " + matched.length + " 家";
+        }
+
+        state.activePool = matched;
+        if (!state.spinning) {
+          elOverlay.classList.add("hidden");
+          renderRestingCarousel(state.activePool);
+          elStagePhase.textContent = "可以推荐了";
+          elSpinBtn.disabled = false;
+          elSpinBtn.textContent = state.currentPick ? "再推荐一家" : "随机推荐一家";
+        }
+        if (fromUser) vibrate(15);
+      }
+
+      async function loadNearbyFood() {
+        if (state.lat === null || state.lng === null) return;
+        elSpinBtn.disabled = true;
+        elSpinBtn.textContent = "正在查找附近餐馆…";
+        elStagePhase.textContent = "检索周边中";
+        elOverlay.classList.remove("hidden");
+        elOverlayMsg.textContent = "正在搜寻周边 " + (state.radius / 1000) + "km 内的餐馆…";
+
+        try {
+          const url = "/api/nearby-food?lat=" + encodeURIComponent(state.lat.toFixed(3)) +
+                      "&lng=" + encodeURIComponent(state.lng.toFixed(3)) +
+                      "&radius=" + encodeURIComponent(state.radius);
+          const resp = await fetch(url);
+          const data = await resp.json();
+
+          if (!data.ok) {
+            state.allItems = [];
+            setStatus(data.message || "周边餐饮接口异常，请稍后重试", "err", false);
+            elOverlayMsg.textContent = data.message || "周边餐饮服务暂时异常，请点击右上角重新定位重试。";
+            elPoolCount.textContent = "接口异常";
+            elStagePhase.textContent = "等待接口恢复";
+            elSpinBtn.textContent = "暂不可用";
+            return;
+          }
+
+          const rawList = Array.isArray(data.items) ? data.items : [];
+          if (rawList.length === 0) {
+            state.allItems = [];
+            const emptyText = state.isRealGps
+              ? "已定位 · 周边找到 0 家餐馆"
+              : "示例位置（" + DEMO_GCJ.label + "） · 周边找到 0 家餐馆";
+            setStatus(emptyText, "warn", false);
+            elOverlayMsg.textContent = data.message || "当前范围内未搜到餐馆，可切换到 3 公里扩大范围。";
+            applyFilters(false);
+            elSpinBtn.textContent = "周边 0 家餐馆";
+            return;
+          }
+
+          state.allItems = rawList.map(normalizeShop);
+          const okText = state.isRealGps
+            ? ("已定位 · 周边找到 " + state.allItems.length + " 家餐馆")
+            : ("示例位置（" + DEMO_GCJ.label + "） · 周边找到 " + state.allItems.length + " 家餐馆");
+          setStatus(okText, state.isRealGps ? "" : "warn", !state.isRealGps);
+          applyFilters(false);
+        } catch (_) {
+          state.allItems = [];
+          setStatus("网络连接波动，请点击重新定位重试", "err", false);
+          elOverlayMsg.textContent = "网络连接异常，请检查网络后点击右上角【重新定位】。";
+          elSpinBtn.textContent = "点击上方重新定位";
+        }
+      }
+
+      function requestRealGps() {
+        if (state.spinning) return;
+        setStatus("正在获取定位…", "warn", false);
+        elOverlay.classList.remove("hidden");
+        elOverlayMsg.textContent = "请在浏览器中允许定位，以便查找附近餐馆。";
+        elStagePhase.textContent = "GPS 定位中";
+        elSpinBtn.disabled = true;
+        elSpinBtn.textContent = "正在定位…";
+
+        if (!navigator.geolocation) {
+          setStatus("当前浏览器不支持 GPS 定位", "err", true);
+          elOverlayMsg.textContent = "当前设备不支持浏览器 GPS 定位，可点击上方【使用示例位置】体验附近餐馆检索。";
+          elSpinBtn.textContent = "等待定位授权";
+          return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            const gcj = wgs84ToGcj02(pos.coords.latitude, pos.coords.longitude);
+            state.lat = gcj.lat;
+            state.lng = gcj.lng;
+            state.isRealGps = true;
+            loadNearbyFood();
+          },
+          function (err) {
+            let reason = "未获取到手机 GPS 定位权限";
+            if (err && err.code === 1) reason = "定位权限被拒绝 · 请开启定位后点重新定位";
+            else if (err && err.code === 3) reason = "GPS 信号获取超时 · 请点重新定位重试";
+            setStatus(reason, "err", true);
+            elOverlayMsg.textContent = reason + "（无 GPS 电脑端可点上方【使用示例位置】）。";
+            elStagePhase.textContent = "等待定位";
+            elSpinBtn.textContent = "请先授权 GPS 定位";
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+        );
+      }
+
+      function extractCity(item) {
+        if (item.city) return item.city;
+        const m = String(item.address || "").match(/([^省自治区]+市)/);
+        return m ? m[1] : "全国";
+      }
+
+      function buildNavLinks(item) {
+        const sLat = item.lat;
+        const sLng = item.lng;
+        const uLat = state.lat !== null ? state.lat : sLat;
+        const uLng = state.lng !== null ? state.lng : sLng;
+        const rawTitle = item.title || "目的地餐馆";
+        const amapName = rawTitle.replace(/,/g, " ");
+        const baiduName = rawTitle.replace(/[|,]/g, " ");
+        const dist = Number(item.distance_m || 0);
+        const amapMode = dist > 1800 ? "car" : "walk";
+        const baiduMode = dist > 1800 ? "driving" : "walking";
+        const city = extractCity(item);
+
+        const amapUrl =
+          "https://uri.amap.com/navigation" +
+          "?from=" + uLng + "," + uLat + "," + encodeURIComponent("我的位置") +
+          "&to=" + sLng + "," + sLat + "," + encodeURIComponent(amapName) +
+          "&mode=" + amapMode +
+          "&policy=0&src=what-to-eat&coordinate=gaode&callnative=1";
+
+        const baiduUrl =
+          "https://api.map.baidu.com/direction" +
+          "?origin=latlng:" + uLat + "," + uLng + "|name:" + encodeURIComponent("我的位置") +
+          "&destination=latlng:" + sLat + "," + sLng + "|name:" + encodeURIComponent(baiduName) +
+          "&mode=" + baiduMode +
+          "&region=" + encodeURIComponent(city) +
+          "&coord_type=gcj02&output=html&src=what-to-eat";
+
+        return { amapUrl: amapUrl, baiduUrl: baiduUrl };
+      }
+
+      function openResultModal(entry) {
+        if (!entry) return;
+        elMIllus.style.background = entry.badgeGrad;
+        elMIllus.innerHTML = entry.svg;
+
+        if (entry.kind === "egg") {
+          elModalCard.classList.add("is-egg-modal");
+          elMBadge.textContent = "用餐灵感";
+          elMTitle.textContent = entry.title;
+          elMTag1.textContent = entry.tag1;
+          elMTag2.textContent = entry.tag2;
+          elMDesc.textContent = entry.desc;
+          elMFortune.textContent = entry.fortune;
+          elNavGrid.classList.add("hidden");
+          elMAgain.textContent = "再推荐一次";
+        } else {
+          elModalCard.classList.remove("is-egg-modal");
+          elMBadge.textContent = "餐馆推荐";
+          elMTitle.textContent = entry.title;
+          elMTag1.textContent = "距您 " + entry.distance_m + " 米";
+          elMTag2.textContent = entry.displayCat + " · " + entry.flavor + "口味" + (entry.price ? " · 人均¥" + entry.price : "");
+          elMDesc.textContent = "地址：" + entry.address;
+          elMFortune.textContent = entry.fortune;
+          const links = buildNavLinks(entry);
+          elNavAmap.href = links.amapUrl;
+          elNavBaidu.href = links.baiduUrl;
+          elNavGrid.classList.remove("hidden");
+          elMAgain.textContent = "再推荐一家";
+        }
+
+        elModalMask.classList.add("show");
+      }
+
+      function closeResultModal() {
+        elModalMask.classList.remove("show");
+      }
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      // C1-Continuous Piecewise Hermite 4.8s Stepped Deceleration (2.8s / 3.8s / 4.8s) + Mechanical Ratchet Rebound
+      function hermite(u, p0, p1, m0, m1) {
+        const u2 = u * u;
+        const u3 = u2 * u;
+        return (2 * u3 - 3 * u2 + 1) * p0 +
+               (u3 - 2 * u2 + u) * m0 +
+               (-2 * u3 + 3 * u2) * p1 +
+               (u3 - u2) * m1;
+      }
+
+      function computeCarouselX(elapsed, startX, targetX, step) {
+        if (elapsed <= 0) return startX;
+        if (elapsed >= 4800) return targetX;
+
+        const span = targetX - startX;
+        if (elapsed >= 4540) {
+          // mechanical ratchet rebound: starts and ends exactly on target
+          const v = (elapsed - 4540) / 260;
+          return targetX - 12 * Math.sin(v * Math.PI * 2) * Math.pow(1 - v, 1.5);
+        }
+
+        let p;
+        if (elapsed < 2800) {
+          p = hermite(elapsed / 2800, 0.0, 0.78, 0.00042 * 2800, 0.00017 * 2800);
+        } else if (elapsed < 3800) {
+          p = hermite((elapsed - 2800) / 1000, 0.78, 0.94, 0.00017 * 1000, 0.00011 * 1000);
+        } else {
+          p = hermite((elapsed - 3800) / 740, 0.94, 1.0, 0.00011 * 740, 0.0);
+        }
+
+        // Card-by-card snapping: none while fast (clean sweep), full dwell-then-click as it slows
+        const c = (-span * p) / step; // cards travelled (span < 0)
+        const n = Math.floor(c);
+        const f = c - n;
+        const s = Math.min(1, Math.max(0, (elapsed - 1500) / 2000));
+        const g = f < 0.5 ? 0 : (f - 0.5) / 0.5;
+        const snap = g * g * (3 - 2 * g);
+        return startX - (n + f * (1 - s) + snap * s) * step;
+      }
+
+      function spin() {
+        if (state.spinning || !state.activePool.length) return;
+        closeResultModal();
+        computeViewportMetrics();
+        state.spinning = true;
+
+        elSpinBtn.disabled = true;
+        elSpinBtn.textContent = "正在挑选餐馆…";
+        elSpinBtn.classList.add("pulled");
+        setTimeout(function () { elSpinBtn.classList.remove("pulled"); }, 160);
+
+        elStageCabinet.classList.remove("locked-shop", "locked-egg");
+        elStageCabinet.classList.add("running");
+        elStagePhase.textContent = "正在挑选";
+        vibrate(25);
+
+        const pool = state.activePool;
+        const showMealIdea = Math.random() >= 0.85;
+        const winner = showMealIdea ? pickRandom(EASTER_EGGS) : pickRandom(pool);
+
+        const TOTAL_CARDS = 36;
+        const START_IDX = 1;
+        const TARGET_IDX = 33;
+        const seq = [];
+
+        for (let i = 0; i < TOTAL_CARDS; i++) {
+          if (i === TARGET_IDX) {
+            seq.push(winner);
+          } else if (i === TARGET_IDX - 1 || i === TARGET_IDX + 1) {
+            // Flank the winner with distinct cards so left/right peeking contrast is clear
+            let neighbor = pickRandom(pool);
+            if (pool.length > 1 && winner.kind === "shop") {
+              let guard = 0;
+              while (neighbor.id === winner.id && guard < 6) {
+                neighbor = pickRandom(pool);
+                guard++;
+              }
+            }
+            seq.push(neighbor);
+          } else if (i % 7 === 4) {
+            seq.push(EASTER_EGGS[(i >> 1) % EASTER_EGGS.length]);
+          } else {
+            seq.push(pickRandom(pool));
+          }
+        }
+
+        elTrack.innerHTML = seq.map(function (entry, idx) {
+          return buildStageCardHtml(entry, idx === START_IDX ? "is-focus" : "");
+        }).join("");
+
+        const cardEls = elTrack.children;
+        const step = state.cardW + CARD_GAP;
+        const startX = trackXForIndex(START_IDX);
+        const targetX = trackXForIndex(TARGET_IDX);
+        elTrack.style.transform = "translate3d(" + startX + "px, 0, 0)";
+
+        let lastFocusIdx = START_IDX;
+        let lastX = startX;
+        let passed28 = false;
+        let passed38 = false;
+        const t0 = performance.now();
+
+        function frame(now) {
+          const elapsed = now - t0;
+
+          if (!passed28 && elapsed >= 2800) {
+            passed28 = true;
+            elStagePhase.textContent = "正在挑选";
+            elSpinBtn.textContent = "正在挑选餐馆…";
+            vibrate(18);
+          }
+          if (!passed38 && elapsed >= 3800) {
+            passed38 = true;
+            elStagePhase.textContent = "即将完成";
+            elSpinBtn.textContent = "即将完成…";
+            vibrate(28);
+          }
+
+          if (elapsed < 4800) {
+            let x = computeCarouselX(elapsed, startX, targetX, step);
+            if (elapsed < 4540) { x = Math.min(x, lastX); lastX = x; } // never drift backwards
+            elTrack.style.transform = "translate3d(" + x.toFixed(2) + "px, 0, 0)";
+
+            const nearest = Math.max(0, Math.min(TOTAL_CARDS - 1, Math.round((state.centerOffset - x) / step)));
+            if (nearest !== lastFocusIdx) {
+              if (cardEls[lastFocusIdx]) cardEls[lastFocusIdx].classList.remove("is-focus");
+              if (cardEls[nearest]) cardEls[nearest].classList.add("is-focus");
+              lastFocusIdx = nearest;
+            }
+
+            requestAnimationFrame(frame);
+            return;
+          }
+
+          // Exact 4.8s C-Position Lock
+          elTrack.style.transform = "translate3d(" + targetX + "px, 0, 0)";
+          if (cardEls[lastFocusIdx]) cardEls[lastFocusIdx].classList.remove("is-focus");
+          if (cardEls[TARGET_IDX]) cardEls[TARGET_IDX].classList.add("is-winner");
+
+          elStageCabinet.classList.remove("running");
+          elStageCabinet.classList.add(winner.kind === "egg" ? "locked-egg" : "locked-shop");
+          elStagePhase.textContent = winner.kind === "egg" ? "用餐灵感" : "餐馆推荐";
+          vibrate(winner.kind === "egg" ? [50, 35, 90, 35, 130] : [45, 30, 85]);
+
+          state.currentPick = winner;
+          state.activeCenterIdx = TARGET_IDX;
+          state.spinning = false;
+          elSpinBtn.disabled = false;
+          elSpinBtn.textContent = winner.kind === "egg" ? "再推荐一次" : "再推荐一家";
+          elReviewBtn.classList.add("show");
+
+          recordDrawResult(winner);
+
+          setTimeout(function () {
+            openResultModal(winner);
+          }, 220);
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      // Event Listeners
+      window.addEventListener("resize", function () {
+        if (!state.spinning && state.activePool.length) {
+          renderRestingCarousel(state.activePool);
+        }
+      });
+
+      document.querySelectorAll(".radius-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (state.spinning) return;
+          const r = Number(btn.getAttribute("data-radius"));
+          if (r === state.radius) return;
+          state.radius = r;
+          document.querySelectorAll(".radius-btn").forEach(function (b) {
+            b.classList.toggle("active", b === btn);
+          });
+          vibrate(15);
+          if (state.lat !== null && state.lng !== null) {
+            loadNearbyFood();
+          }
+        });
+      });
+
+      selCuisine.addEventListener("change", function () { applyFilters(true); });
+      selFlavor.addEventListener("change", function () { applyFilters(true); });
+      selPrice.addEventListener("change", function () { applyFilters(true); });
+
+      document.getElementById("relocate-btn").addEventListener("click", function () {
+        this.textContent = "重新定位";
+        requestRealGps();
+      });
+
+      elDemoLocBtn.addEventListener("click", function () {
+        if (state.spinning) return;
+        state.lat = DEMO_GCJ.lat;
+        state.lng = DEMO_GCJ.lng;
+        state.isRealGps = false;
+        loadNearbyFood();
+      });
+
+      elSpinBtn.addEventListener("click", spin);
+      elReviewBtn.addEventListener("click", function () {
+        if (state.currentPick && !state.spinning) {
+          openResultModal(state.currentPick);
+        }
+      });
+
+      document.getElementById("m-close").addEventListener("click", closeResultModal);
+      elModalMask.addEventListener("click", function (e) {
+        if (e.target === elModalMask) closeResultModal();
+      });
+      elMAgain.addEventListener("click", function () {
+        closeResultModal();
+        spin();
+      });
+
+      renderStats(loadStats());
+      computeViewportMetrics();
+    })();
+  </script>
+</body>
+</html>
